@@ -38,6 +38,7 @@ class ModelStatusInfo:
     num_classes: int | None = None
     trained_at: str | None = None
     supported_classes: tuple[dict[str, str], ...] = ()
+    supported_plants: tuple[dict[str, Any], ...] = ()
 
 
 class ModelService:
@@ -118,11 +119,23 @@ class ModelService:
         self._model = model
         self._metadata = metadata
         self._device = device
-        from ml.constants import format_class_label
+        from collections import Counter
+
+        from ml.constants import extract_plant_name, format_class_label
 
         class_names = metadata.get("class_names", [])
         supported_classes = tuple(
-            {"class_name": name, "label": format_class_label(name)} for name in class_names
+            {
+                "class_name": name,
+                "label": format_class_label(name),
+                "plant": extract_plant_name(name),
+            }
+            for name in class_names
+        )
+        plant_counts = Counter(item["plant"] for item in supported_classes)
+        supported_plants = tuple(
+            {"name": plant, "class_count": count}
+            for plant, count in sorted(plant_counts.items())
         )
         self._status = ModelStatusInfo(
             ready=True,
@@ -132,10 +145,16 @@ class ModelService:
             num_classes=len(class_names),
             trained_at=str(metadata.get("trained_at") or "") or None,
             supported_classes=supported_classes,
+            supported_plants=supported_plants,
         )
         logger.info("ML model loaded (%d classes, device=%s).", len(class_names), device)
 
-    def predict(self, image: Image.Image, top_k: int = 3) -> dict[str, Any]:
+    def predict(
+        self,
+        image: Image.Image,
+        top_k: int = 3,
+        plant_filter: str | None = None,
+    ) -> dict[str, Any]:
         """Run synchronous inference on a validated in-memory RGB PIL image."""
         if not self._status.ready or self._model is None or self._metadata is None:
             raise AppError(
@@ -147,13 +166,21 @@ class ModelService:
         _ensure_repo_root_on_path()
         from ml.inference import predict_pil_image
 
-        result = predict_pil_image(
-            model=self._model,
-            metadata=self._metadata,
-            image=image,
-            device=self._device,
-            top_k=top_k,
-        )
+        try:
+            result = predict_pil_image(
+                model=self._model,
+                metadata=self._metadata,
+                image=image,
+                device=self._device,
+                top_k=top_k,
+                plant_filter=plant_filter,
+            )
+        except ValueError as exc:
+            raise AppError(
+                status_code=400,
+                error_code="invalid_plant_filter",
+                message=str(exc),
+            ) from exc
         result["model_version"] = self._status.model_version
         result["disclaimer"] = DISCLAIMER_TEXT
         return result

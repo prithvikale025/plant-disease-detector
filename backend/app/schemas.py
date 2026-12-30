@@ -20,6 +20,12 @@ class HealthResponse(BaseModel):
 class SupportedClassInfo(BaseModel):
     class_name: str
     label: str
+    plant: str | None = None
+
+
+class SupportedPlantInfo(BaseModel):
+    name: str
+    class_count: int
 
 
 class ModelPublicInfo(BaseModel):
@@ -28,6 +34,7 @@ class ModelPublicInfo(BaseModel):
     num_classes: int | None = None
     trained_at: str | None = None
     supported_classes: list[SupportedClassInfo] = Field(default_factory=list)
+    supported_plants: list[SupportedPlantInfo] = Field(default_factory=list)
 
 
 class FirebasePublicConfig(BaseModel):
@@ -145,6 +152,7 @@ class PredictResponse(BaseModel):
     predicted_label: str
     confidence: float = Field(ge=0.0, le=1.0)
     top_predictions: list[PredictionItem]
+    plant_filter: str | None = None
     model_version: str | None = None
     disclaimer: str
     image_metadata: ImageMetadataSummary

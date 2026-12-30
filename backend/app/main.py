@@ -14,7 +14,7 @@ from fastapi.responses import JSONResponse
 from app.auth import AuthProvider, FirebaseAuthProvider
 from app.config import Settings, get_settings
 from app.db import create_db_engine, create_session_factory, init_db
-from app.email_service import EmailSender, ResendEmailSender
+from app.email_service import EmailSender, build_email_sender
 from app.ml_service import ModelService
 from app.rate_limit import SlidingWindowRateLimiter
 from app.routes import account, auth, config, health, predict
@@ -48,7 +48,7 @@ def create_app(
     engine = create_db_engine(resolved_settings.resolved_database_url)
     session_factory = create_session_factory(engine)
     resolved_auth = auth_provider or FirebaseAuthProvider(resolved_settings)
-    resolved_email = email_sender or ResendEmailSender(resolved_settings)
+    resolved_email = email_sender or build_email_sender(resolved_settings)
     resolved_ml = model_service or ModelService(
         resolved_settings.resolved_model_dir,
         device_name=resolved_settings.model_device,
@@ -61,11 +61,14 @@ def create_app(
         if model_service is None:
             resolved_ml.load()
         logger.info(
-            "Startup readiness: auth_configured=%s firebase_admin=%s firebase_web=%s resend=%s",
+            "Startup readiness: auth_configured=%s firebase_admin=%s firebase_web=%s "
+            "email=%s (brevo=%s, resend=%s)",
             resolved_settings.auth_configured,
             resolved_settings.has_firebase_admin_credentials,
             resolved_settings.firebase_web_config is not None,
             resolved_settings.email_configured,
+            resolved_settings.brevo_configured,
+            resolved_settings.resend_configured,
         )
         yield
         engine.dispose()

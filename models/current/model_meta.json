@@ -1,5 +1,5 @@
 {
-  "model_version": "mv3s-20261229T200610Z",
+  "model_version": "mv3s-20261230T080539Z",
   "architecture": "mobilenet_v3_small",
   "class_names": [
     "Apple___Apple_scab",
@@ -54,26 +54,26 @@
       0.225
     ]
   },
-  "trained_at": "2026-12-29T20:12:19.498477+00:00",
+  "trained_at": "2026-12-30T08:26:06.908721+00:00",
   "device_used": "cpu",
   "best_epoch": 3,
   "validation_metrics": {
-    "val_loss": 0.177134,
-    "val_accuracy": 0.941545,
-    "val_macro_f1": 0.922327
+    "val_loss": 0.032463,
+    "val_accuracy": 0.988211,
+    "val_macro_f1": 0.984935
   },
   "training_config": {
     "epochs_requested": 3,
     "epochs_completed": 3,
     "batch_size": 64,
-    "learning_rate": 0.001,
+    "learning_rate": 0.0002,
     "weight_decay": 0.0001,
     "dropout": 0.2,
     "pretrained": true,
-    "freeze_backbone": true,
+    "freeze_backbone": false,
     "class_weighted": true,
     "patience": 4,
-    "seed": 42
+    "seed": 43
   },
   "dataset_summary": {
     "train_samples": 37998,
@@ -82,24 +82,24 @@
   "history": [
     {
       "epoch": 1,
-      "train_loss": 0.698175,
-      "val_loss": 0.294999,
-      "val_accuracy": 0.907282,
-      "val_macro_f1": 0.882687
+      "train_loss": 0.111639,
+      "val_loss": 0.125407,
+      "val_accuracy": 0.96058,
+      "val_macro_f1": 0.949673
     },
     {
       "epoch": 2,
-      "train_loss": 0.298557,
-      "val_loss": 0.178324,
-      "val_accuracy": 0.940931,
-      "val_macro_f1": 0.919076
+      "train_loss": 0.054126,
+      "val_loss": 0.051269,
+      "val_accuracy": 0.983299,
+      "val_macro_f1": 0.978727
     },
     {
       "epoch": 3,
-      "train_loss": 0.208092,
-      "val_loss": 0.177134,
-      "val_accuracy": 0.941545,
-      "val_macro_f1": 0.922327
+      "train_loss": 0.031772,
+      "val_loss": 0.032463,
+      "val_accuracy": 0.988211,
+      "val_macro_f1": 0.984935
     }
   ]
 }

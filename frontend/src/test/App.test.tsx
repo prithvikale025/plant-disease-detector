@@ -24,10 +24,11 @@ function makeConfig(overrides: Partial<PublicConfig> = {}): PublicConfig {
       num_classes: 3,
       trained_at: "2026-12-29T00:00:00+00:00",
       supported_classes: [
-        { class_name: "Tomato___Early_blight", label: "Tomato — Early blight" },
-        { class_name: "Tomato___Late_blight", label: "Tomato — Late blight" },
-        { class_name: "Tomato___Healthy", label: "Tomato — Healthy" },
+        { class_name: "Tomato___Early_blight", label: "Tomato — Early blight", plant: "Tomato" },
+        { class_name: "Tomato___Late_blight", label: "Tomato — Late blight", plant: "Tomato" },
+        { class_name: "Tomato___Healthy", label: "Tomato — Healthy", plant: "Tomato" },
       ],
+      supported_plants: [{ name: "Tomato", class_count: 3 }],
     },
     terms_version: "2026-12-29-draft-v1",
     privacy_version: "2026-12-29-draft-v1",
@@ -231,6 +232,7 @@ describe("Plant Disease Detector UI", () => {
     expect(screen.getByText(/12\.0%/)).toBeInTheDocument();
     expect(screen.getByText(/6\.0%/)).toBeInTheDocument();
     expect(screen.getByText(/supported classes \(3\)/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/plant type \(optional\)/i)).toBeInTheDocument();
   });
 
   it("disables prediction when model is unavailable", async () => {

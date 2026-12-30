@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, File, UploadFile
+from fastapi import APIRouter, Depends, File, Form, UploadFile
 from starlette.concurrency import run_in_threadpool
 
 from app.config import Settings
@@ -25,6 +25,7 @@ router = APIRouter(tags=["predict"])
 @router.post("/api/v1/predict", response_model=PredictResponse)
 async def predict_plant_image(
     file: UploadFile = File(...),
+    plant_filter: str | None = Form(default=None),
     user: User = Depends(require_current_consent),
     settings: Settings = Depends(get_settings_dep),
     model_service: ModelService = Depends(get_model_service),
@@ -54,12 +55,15 @@ async def predict_plant_image(
 
     validated = await read_and_validate_upload(file, settings)
     try:
-        result = await run_in_threadpool(model_service.predict, validated.image, 3)
+        result = await run_in_threadpool(
+            model_service.predict, validated.image, 3, plant_filter
+        )
         return PredictResponse(
             predicted_class=result["predicted_class"],
             predicted_label=result["predicted_label"],
             confidence=result["confidence"],
             top_predictions=result["top_predictions"],
+            plant_filter=result.get("plant_filter"),
             model_version=result.get("model_version"),
             disclaimer=result["disclaimer"],
             image_metadata=ImageMetadataSummary(

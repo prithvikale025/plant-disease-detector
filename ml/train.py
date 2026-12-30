@@ -138,6 +138,7 @@ def train_model(
     num_workers: int = 0,
     seed: int = DEFAULT_SEED,
     device_name: str = "auto",
+    init_from: Path | None = None,
 ) -> dict[str, Any]:
     """Train MobileNetV3-Small and save the best checkpoint selected by val macro F1."""
     if epochs < 1:
@@ -182,12 +183,30 @@ def train_model(
         num_workers=num_workers,
     )
 
-    model = build_model(
-        num_classes=num_classes,
-        pretrained=pretrained,
-        freeze_backbone=freeze_backbone,
-        dropout=dropout,
-    ).to(device)
+    if init_from is not None:
+        from ml.model import load_checkpoint
+
+        model, prev_meta = load_checkpoint(init_from, device="cpu")
+        if prev_meta.get("class_names") != class_names:
+            raise ValueError(
+                "init_from checkpoint class_names do not match data/processed/class_map.json."
+            )
+        if freeze_backbone:
+            for param in model.features.parameters():
+                param.requires_grad = False
+        model = model.to(device)
+        print(
+            f"Warm-started model weights from {init_from} "
+            f"(previous version: {prev_meta.get('model_version')}).",
+            flush=True,
+        )
+    else:
+        model = build_model(
+            num_classes=num_classes,
+            pretrained=pretrained,
+            freeze_backbone=freeze_backbone,
+            dropout=dropout,
+        ).to(device)
 
     weight_tensor = (
         compute_class_weights(train_dataset, num_classes).to(device) if class_weighted else None
@@ -348,6 +367,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--num-workers", type=int, default=0)
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
     parser.add_argument("--device", type=str, default="auto")
+    parser.add_argument(
+        "--init-from",
+        type=Path,
+        default=None,
+        help="Optional existing checkpoint directory to warm-start fine-tuning from.",
+    )
     return parser.parse_args()
 
 
@@ -370,6 +395,7 @@ def main() -> int:
             num_workers=args.num_workers,
             seed=args.seed,
             device_name=args.device,
+            init_from=args.init_from,
         )
     except (FileNotFoundError, ValueError, RuntimeError) as exc:
         print(f"Training stopped: {exc}", file=sys.stderr)

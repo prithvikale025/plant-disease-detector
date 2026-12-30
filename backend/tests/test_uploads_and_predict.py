@@ -180,6 +180,29 @@ def test_predict_runs_inference_and_does_not_persist_uploaded_image(tmp_path: Pa
         assert png_resp.status_code == 200
         assert png_resp.json()["image_metadata"]["format"] == "PNG"
 
+        # Plant filter scopes predictions exclusively to the selected plant.
+        filtered = tc.post(
+            "/api/v1/predict",
+            headers=headers,
+            files={"file": ("tomato.jpg", make_image_bytes(fmt="JPEG"), "image/jpeg")},
+            data={"plant_filter": "Tomato"},
+        )
+        assert filtered.status_code == 200
+        fbody = filtered.json()
+        assert fbody["plant_filter"] == "Tomato"
+        assert len(fbody["top_predictions"]) == 2
+        assert all(item["class_name"].startswith("Tomato___") for item in fbody["top_predictions"])
+
+        # Unknown plant filter is rejected cleanly.
+        bad_filter = tc.post(
+            "/api/v1/predict",
+            headers=headers,
+            files={"file": ("leaf.jpg", make_image_bytes(fmt="JPEG"), "image/jpeg")},
+            data={"plant_filter": "Mango"},
+        )
+        assert bad_filter.status_code == 400
+        assert bad_filter.json()["error_code"] == "invalid_plant_filter"
+
         files_after = set(tmp_path.rglob("*"))
         new_files = {p.name for p in files_after - files_before}
         assert "unique-leaf-upload.jpg" not in new_files

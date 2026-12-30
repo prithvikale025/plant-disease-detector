@@ -8,7 +8,7 @@ from pathlib import Path
 
 import httpx
 import pytest
-from app.email_service import ResendEmailSender
+from app.email_service import BrevoEmailSender, ResendEmailSender, build_email_sender
 from app.main import create_app
 from app.ml_service import ModelService
 from app.models import EmailOtpChallenge, LegalAcceptance, User
@@ -362,3 +362,27 @@ async def test_resend_email_sender_contract(tmp_path: Path) -> None:
                 to_email="alice@plant.org", code="654321", expires_minutes=10
             )
         assert exc_info.value.status_code == 429
+
+
+@pytest.mark.asyncio
+async def test_brevo_email_sender_contract_and_preference(tmp_path: Path) -> None:
+    settings = make_test_settings(
+        tmp_path,
+        brevo_api_key="xkeysib-test-key",
+        brevo_sender_email="verified@plant.org",
+    )
+    assert isinstance(build_email_sender(settings), BrevoEmailSender)
+
+    captured: dict[str, object] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured["url"] = str(request.url)
+        captured["api_key"] = request.headers.get("api-key")
+        return httpx.Response(201, json={"messageId": "<msg-123>"})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http_client:
+        sender = BrevoEmailSender(settings, client=http_client)
+        await sender.send_otp_email(to_email="anyone@other.org", code="123456", expires_minutes=10)
+
+    assert captured["url"] == "https://api.brevo.com/v3/smtp/email"
+    assert captured["api_key"] == "xkeysib-test-key"

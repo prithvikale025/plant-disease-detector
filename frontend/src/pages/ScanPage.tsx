@@ -24,6 +24,7 @@ export function ScanPage() {
   const [selectedFilename, setSelectedFilename] = useState("plant-photo.jpg");
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [plantFilter, setPlantFilter] = useState("");
 
   const [analyzing, setAnalyzing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -54,6 +55,7 @@ export function ScanPage() {
   const maxUploadBytes = config?.max_upload_bytes ?? 5 * 1024 * 1024;
   const maxMb = (maxUploadBytes / (1024 * 1024)).toFixed(1);
   const modelReady = Boolean(config?.model_ready);
+  const supportedPlants = config?.model_info?.supported_plants ?? [];
 
   function setPhoto(blob: Blob, filename: string) {
     setErrorMessage(null);
@@ -119,7 +121,8 @@ export function ScanPage() {
       const prediction = await predictPlantPhoto(
         accessToken,
         selectedBlob,
-        selectedFilename
+        selectedFilename,
+        plantFilter || undefined
       );
       setResult(prediction);
     } catch (error) {
@@ -182,6 +185,34 @@ export function ScanPage() {
                 {selectedFilename} · {(selectedBlob.size / 1024).toFixed(0)} KB · Not stored
                 on server
               </p>
+            )}
+
+            {supportedPlants.length > 0 && (
+              <div className="field">
+                <label htmlFor="plant-filter-select">Plant type (optional)</label>
+                <select
+                  id="plant-filter-select"
+                  className="input"
+                  value={plantFilter}
+                  onChange={(event) => {
+                    setPlantFilter(event.target.value);
+                    setResult(null);
+                  }}
+                  disabled={analyzing}
+                >
+                  <option value="">Auto-detect (all plants)</option>
+                  {supportedPlants.map((plant) => (
+                    <option key={plant.name} value={plant.name}>
+                      {plant.name} ({plant.class_count}{" "}
+                      {plant.class_count === 1 ? "class" : "classes"})
+                    </option>
+                  ))}
+                </select>
+                <span className="small muted">
+                  Select a plant (for example Tomato) to show only that plant&apos;s diseases in
+                  the results.
+                </span>
+              </div>
             )}
 
             <div className="row">

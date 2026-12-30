@@ -40,6 +40,12 @@ export function PredictionResult({ result }: { result: PredictResponse }) {
         <p className="small muted mono" style={{ margin: "8px 0 0" }}>
           Class ID: {result.predicted_class}
         </p>
+        {result.plant_filter && (
+          <p className="small muted" style={{ margin: "6px 0 0" }}>
+            Filtered to <strong>{result.plant_filter}</strong> classes only (probabilities are
+            normalized across {result.plant_filter} classes in the training data).
+          </p>
+        )}
       </div>
 
       {isLowConfidence && (

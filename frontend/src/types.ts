@@ -1,6 +1,12 @@
 export interface SupportedClassInfo {
   class_name: string;
   label: string;
+  plant?: string | null;
+}
+
+export interface SupportedPlantInfo {
+  name: string;
+  class_count: number;
 }
 
 export interface ModelPublicInfo {
@@ -9,6 +15,7 @@ export interface ModelPublicInfo {
   num_classes: number | null;
   trained_at: string | null;
   supported_classes?: SupportedClassInfo[];
+  supported_plants?: SupportedPlantInfo[];
 }
 
 export interface FirebasePublicConfig {
@@ -71,6 +78,7 @@ export interface PredictResponse {
   predicted_label: string;
   confidence: number;
   top_predictions: PredictionItem[];
+  plant_filter?: string | null;
   model_version: string | null;
   disclaimer: string;
   image_metadata: {

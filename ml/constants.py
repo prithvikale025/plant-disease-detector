@@ -15,6 +15,15 @@ DEFAULT_SEED: int = 42
 DEFAULT_MIN_DIMENSION: int = 32
 
 
+def extract_plant_name(raw_name: str) -> str:
+    """Extract the readable plant name prefix from 'Tomato___Early_blight'."""
+    plant_part = raw_name.split("___", 1)[0] if "___" in raw_name else raw_name.split("_", 1)[0]
+    cleaned = plant_part.replace("__", " ").replace("_", " ").strip()
+    if not cleaned:
+        return raw_name
+    return cleaned[:1].upper() + cleaned[1:]
+
+
 def format_class_label(raw_name: str) -> str:
     """Convert a folder/class identifier like 'Tomato___Early_blight' to readable text."""
     cleaned = raw_name.replace("___", " — ").replace("__", " ").replace("_", " ").strip()

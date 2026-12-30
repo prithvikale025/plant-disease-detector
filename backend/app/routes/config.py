@@ -15,6 +15,7 @@ from app.schemas import (
     ModelPublicInfo,
     PublicConfigResponse,
     SupportedClassInfo,
+    SupportedPlantInfo,
 )
 
 router = APIRouter(tags=["config"])
@@ -39,8 +40,16 @@ async def public_config(
                 SupportedClassInfo(
                     class_name=item["class_name"],
                     label=item["label"],
+                    plant=item.get("plant"),
                 )
                 for item in model_status.supported_classes
+            ],
+            supported_plants=[
+                SupportedPlantInfo(
+                    name=item["name"],
+                    class_count=int(item["class_count"]),
+                )
+                for item in model_status.supported_plants
             ],
         )
         if model_status.ready

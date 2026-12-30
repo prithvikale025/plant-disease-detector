@@ -156,10 +156,14 @@ export function submitConsent(
 export function predictPlantPhoto(
   accessToken: string,
   file: Blob,
-  filename: string
+  filename: string,
+  plantFilter?: string
 ): Promise<PredictResponse> {
   const formData = new FormData();
   formData.append("file", file, filename);
+  if (plantFilter) {
+    formData.append("plant_filter", plantFilter);
+  }
   return apiFetch<PredictResponse>("/api/v1/predict", {
     method: "POST",
     headers: { Authorization: `Bearer ${accessToken}` },

@@ -62,7 +62,11 @@ class Settings(BaseSettings):
     firebase_web_project_id: str = ""
     firebase_web_app_id: str = ""
 
-    # Resend email API for 6-digit OTP delivery (backend secret — sending access only)
+    # Email API for 6-digit OTP delivery (backend secrets — HTTPS port 443)
+    # Supports Brevo (free single-sender Gmail, no domain needed) OR Resend.
+    brevo_api_key: str = ""
+    brevo_sender_email: str = ""
+    brevo_sender_name: str = "Plant Disease Detector"
     resend_api_key: str = ""
     resend_from_email: str = "Plant Disease Detector <onboarding@resend.dev>"
     email_timeout_seconds: float = Field(default=10.0, ge=1.0, le=30.0)
@@ -168,8 +172,18 @@ class Settings(BaseSettings):
         return values
 
     @property
-    def email_configured(self) -> bool:
+    def brevo_configured(self) -> bool:
+        return not _is_placeholder(self.brevo_api_key) and not _is_placeholder(
+            self.brevo_sender_email
+        )
+
+    @property
+    def resend_configured(self) -> bool:
         return not _is_placeholder(self.resend_api_key) and bool(self.resend_from_email.strip())
+
+    @property
+    def email_configured(self) -> bool:
+        return self.brevo_configured or self.resend_configured
 
     @property
     def has_firebase_admin_credentials(self) -> bool:
