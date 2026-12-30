@@ -1,0 +1,42 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+venv/
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+frontend/coverage/
+*.tsbuildinfo
+
+# Local database
+data/*.db
+data/*.db-wal
+data/*.db-shm
+*.sqlite3
+
+# Datasets & trained model binaries (do not commit raw datasets or large weights)
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+models/current/*
+!models/current/.gitkeep
+
+# OS / Editor
+.DS_Store
+.vscode/
+.idea/
+*.log

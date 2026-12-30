@@ -1,0 +1,53 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file:
+      - .env
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      DATABASE_URL: ${DATABASE_URL:-sqlite:///./data/app.db}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
+      MODEL_DIR: /app/models/current
+      FIREBASE_SERVICE_ACCOUNT_PATH: /run/secrets/firebase-service-account.json
+      TRUST_PROXY_HEADERS: "true"
+    volumes:
+      - ./data:/app/data
+      - ./models:/app/models:ro
+      - ${FIREBASE_SERVICE_ACCOUNT_PATH:-./.env.example}:/run/secrets/firebase-service-account.json:ro
+    ports:
+      - "127.0.0.1:8000:8000"
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    depends_on:
+      - backend
+    ports:
+      - "127.0.0.1:8080:8080"
+    restart: unless-stopped
+
+  # Optional PostgreSQL service. Start with:
+  # docker compose --profile postgres up --build
+  # and set DATABASE_URL=postgresql+psycopg://plant_app:<pw>@postgres:5432/plant_detector
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["postgres"]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-plant_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-replace-with-strong-postgres-password}
+      POSTGRES_DB: ${POSTGRES_DB:-plant_detector}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-plant_app} -d ${POSTGRES_DB:-plant_detector}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
