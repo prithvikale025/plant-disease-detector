@@ -52,8 +52,9 @@ class Settings(BaseSettings):
     rate_limit_secret: str = Field(default_factory=lambda: secrets.token_urlsafe(32))
     otp_secret: str = Field(default_factory=lambda: secrets.token_urlsafe(32))
 
-    # Firebase Admin SDK (backend secret JSON key path)
+    # Firebase Admin SDK (backend secret — file path OR raw JSON env var for Docker hosts)
     firebase_service_account_path: str = ""
+    firebase_service_account_json: str = ""
 
     # Firebase Web App public config (served to frontend via GET /api/v1/config)
     firebase_web_api_key: str = ""
@@ -171,11 +172,18 @@ class Settings(BaseSettings):
         return not _is_placeholder(self.resend_api_key) and bool(self.resend_from_email.strip())
 
     @property
-    def auth_configured(self) -> bool:
+    def has_firebase_admin_credentials(self) -> bool:
+        if not _is_placeholder(self.firebase_service_account_json):
+            raw = self.firebase_service_account_json.strip()
+            if raw.startswith("{") and raw.endswith("}"):
+                return True
         sa_path = self.resolved_firebase_service_account
+        return sa_path is not None and sa_path.is_file()
+
+    @property
+    def auth_configured(self) -> bool:
         return (
-            sa_path is not None
-            and sa_path.is_file()
+            self.has_firebase_admin_credentials
             and self.firebase_web_config is not None
             and self.email_configured
         )

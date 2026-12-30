@@ -60,6 +60,13 @@ def create_app(
         init_db(engine)
         if model_service is None:
             resolved_ml.load()
+        logger.info(
+            "Startup readiness: auth_configured=%s firebase_admin=%s firebase_web=%s resend=%s",
+            resolved_settings.auth_configured,
+            resolved_settings.has_firebase_admin_credentials,
+            resolved_settings.firebase_web_config is not None,
+            resolved_settings.email_configured,
+        )
         yield
         engine.dispose()
 

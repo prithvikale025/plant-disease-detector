@@ -6,6 +6,7 @@ Never trusts client-supplied user IDs and includes no production bypass or fixed
 
 from __future__ import annotations
 
+import json
 import logging
 from dataclasses import dataclass
 from typing import Protocol
@@ -59,14 +60,19 @@ class FirebaseAuthProvider:
         if self._initialized and self._firebase_app is not None:
             return self._firebase_app
 
+        sa_json = self._settings.firebase_service_account_json.strip()
         sa_path = self._settings.resolved_firebase_service_account
-        if sa_path is None or not sa_path.is_file():
+        has_json = sa_json.startswith("{") and sa_json.endswith("}")
+        has_file = sa_path is not None and sa_path.is_file()
+
+        if not has_json and not has_file:
             raise AppError(
                 status_code=503,
                 error_code="auth_not_configured",
                 message=(
                     "Firebase Admin credentials are not configured yet. Set "
-                    "FIREBASE_SERVICE_ACCOUNT_PATH in .env and restart the backend."
+                    "FIREBASE_SERVICE_ACCOUNT_PATH or FIREBASE_SERVICE_ACCOUNT_JSON "
+                    "and restart the backend."
                 ),
             )
 
@@ -87,7 +93,18 @@ class FirebaseAuthProvider:
         try:
             self._firebase_app = firebase_admin.get_app(app_name)
         except ValueError:
-            cred = credentials.Certificate(str(sa_path))
+            if has_json:
+                try:
+                    cred_info = json.loads(sa_json)
+                except ValueError as exc:
+                    raise AppError(
+                        status_code=503,
+                        error_code="auth_not_configured",
+                        message="FIREBASE_SERVICE_ACCOUNT_JSON is not valid JSON.",
+                    ) from exc
+                cred = credentials.Certificate(cred_info)
+            else:
+                cred = credentials.Certificate(str(sa_path))
             self._firebase_app = firebase_admin.initialize_app(cred, name=app_name)
 
         self._initialized = True
